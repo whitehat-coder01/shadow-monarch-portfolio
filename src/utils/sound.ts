@@ -68,7 +68,7 @@ export function playAriseAudio(volume = 0.85) {
   if (typeof window === 'undefined') return;
   try {
     if (!ariseAudio) {
-      ariseAudio = new Audio('/audio/arise-solo-leveling.mp3');
+      ariseAudio = new Audio(`${import.meta.env.BASE_URL}audio/arise-solo-leveling.mp3`);
       ariseAudio.preload = 'auto';
     }
     ariseAudio.volume = Math.max(0, Math.min(1, volume));

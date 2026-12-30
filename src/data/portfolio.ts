@@ -30,7 +30,7 @@ export const SITE_CONFIG = {
   email: (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) || 'harsh2003jadhav@gmail.com',
   // Optional Formspree endpoint (e.g. https://formspree.io/f/xxxxxxx)
   formspreeEndpoint: (import.meta.env.VITE_FORMSPREE_ENDPOINT as string | undefined) || '',
-  resumeUrl: '/Harsh_Jadhav_AI_ML_Engineer_Resume.pdf',
+  resumeUrl: `${import.meta.env.BASE_URL}Harsh_Jadhav_AI_ML_Engineer_Resume.pdf`,
   hunterAvatar: imgNeonHunterAvatar,
   hunterAvatarHQ: imgNeonHunterHQ,
   hunterAvatarDepth: imgNeonHunterDepth,

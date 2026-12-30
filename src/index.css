@@ -1,0 +1,254 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Orbitron", "Space Grotesk", sans-serif;
+  --font-system: "Rajdhani", "Space Grotesk", sans-serif;
+  --font-heading: "Space Grotesk", "Inter", sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --color-void: #03040b;
+  --color-abyss: #080d25;
+  --color-midnight: #0b1332;
+  --color-mana: #00c8ff;
+  --color-electric: #246bff;
+  --color-shadow-violet: #792eff;
+  --color-neon-violet: #a855f7;
+  --color-monarch: #6366f1;
+}
+
+:root {
+  color-scheme: dark;
+  --surface-glass: rgba(8, 13, 37, 0.72);
+  --surface-glass-strong: rgba(3, 4, 11, 0.92);
+  --border-mana: rgba(0, 200, 255, 0.30);
+  --border-violet: rgba(168, 85, 247, 0.32);
+  --glow-mana: 0 0 24px rgba(0, 200, 255, 0.25), 0 0 60px rgba(36, 107, 255, 0.16);
+  --glow-violet: 0 0 28px rgba(121, 46, 255, 0.28), 0 0 64px rgba(168, 85, 247, 0.16);
+}
+
+html {
+  background-color: #03040b;
+  scroll-behavior: smooth;
+  scroll-padding-top: 84px;
+}
+
+body {
+  font-family: var(--font-sans);
+  background:
+    radial-gradient(1200px 640px at 14% 0%, rgba(36, 107, 255, 0.14), transparent 60%),
+    radial-gradient(1000px 640px at 88% 10%, rgba(121, 46, 255, 0.14), transparent 62%),
+    radial-gradient(880px 640px at 52% 96%, rgba(0, 200, 255, 0.07), transparent 65%),
+    #03040b;
+  color: #f4f6ff;
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+@media (pointer: fine) {
+  body.custom-cursor-active,
+  body.custom-cursor-active a,
+  body.custom-cursor-active button,
+  body.custom-cursor-active [role="button"] {
+    cursor: none !important;
+  }
+}
+
+@layer components {
+  /* Holographic Solo Leveling System Glass Panels */
+  .system-panel {
+    position: relative;
+    background: linear-gradient(
+      145deg,
+      rgba(11, 22, 48, 0.72) 0%,
+      rgba(5, 11, 26, 0.84) 55%,
+      rgba(12, 16, 40, 0.78) 100%
+    );
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(34, 211, 238, 0.22);
+    box-shadow:
+      inset 0 1px 0 rgba(186, 230, 253, 0.14),
+      inset 0 0 36px rgba(34, 211, 238, 0.04),
+      0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+
+  .system-panel-violet {
+    border-color: rgba(147, 51, 234, 0.28);
+    box-shadow:
+      inset 0 1px 0 rgba(221, 214, 254, 0.16),
+      inset 0 0 40px rgba(147, 51, 234, 0.05),
+      0 20px 55px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Sharp RPG System Corner Brackets */
+  .system-corners::before,
+  .system-corners::after {
+    content: "";
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .system-corners::before {
+    top: -1px;
+    left: -1px;
+    border-top: 2px solid #22d3ee;
+    border-left: 2px solid #22d3ee;
+    filter: drop-shadow(0 0 6px rgba(34, 211, 238, 0.7));
+  }
+
+  .system-corners::after {
+    bottom: -1px;
+    right: -1px;
+    border-bottom: 2px solid #9333ea;
+    border-right: 2px solid #9333ea;
+    filter: drop-shadow(0 0 6px rgba(147, 51, 234, 0.7));
+  }
+
+  .system-corners-all {
+    position: relative;
+  }
+
+  .corner-tr,
+  .corner-bl {
+    position: absolute;
+    width: 14px;
+    height: 14px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  .corner-tr {
+    top: -1px;
+    right: -1px;
+    border-top: 2px solid rgba(34, 211, 238, 0.7);
+    border-right: 2px solid rgba(34, 211, 238, 0.7);
+  }
+
+  .corner-bl {
+    bottom: -1px;
+    left: -1px;
+    border-bottom: 2px solid rgba(147, 51, 234, 0.7);
+    border-left: 2px solid rgba(147, 51, 234, 0.7);
+  }
+}
+
+/* Subtle horizontal scanline texture inside system frames */
+.system-scanlines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    rgba(148, 163, 184, 0.025) 0px,
+    rgba(148, 163, 184, 0.025) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* Glowing subtle dungeon horizon grid used sparingly in depth backdrops */
+.dungeon-floor-perspective {
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(147, 51, 234, 0.09) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(600px) rotateX(68deg);
+  transform-origin: center top;
+  mask-image: radial-gradient(ellipse 75% 70% at 50% 25%, #000 10%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 25%, #000 10%, transparent 75%);
+}
+
+/* Kinetic text glow */
+.text-glow-mana {
+  text-shadow: 0 0 18px rgba(34, 211, 238, 0.45), 0 0 42px rgba(59, 130, 246, 0.25);
+}
+
+.text-glow-violet {
+  text-shadow: 0 0 18px rgba(147, 51, 234, 0.5), 0 0 42px rgba(99, 102, 241, 0.25);
+}
+
+/* Shimmer beam for primary buttons */
+@keyframes manaPulse {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.95;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes slowSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes slowSpinReverse {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-10px); }
+}
+
+@keyframes scanSweep {
+  0% { transform: translateY(-100%); opacity: 0; }
+  20% { opacity: 0.45; }
+  80% { opacity: 0.45; }
+  100% { transform: translateY(450%); opacity: 0; }
+}
+
+.animate-mana-pulse {
+  animation: manaPulse 4s ease-in-out infinite;
+}
+
+.animate-slow-spin {
+  animation: slowSpin 38s linear infinite;
+}
+
+.animate-slow-spin-reverse {
+  animation: slowSpinReverse 52s linear infinite;
+}
+
+.animate-float-slow {
+  animation: floatSlow 6s ease-in-out infinite;
+}
+
+.animate-scan-sweep {
+  animation: scanSweep 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Accessible focus outlines */
+:focus-visible {
+  outline: 2px solid #22d3ee;
+  outline-offset: 3px;
+}
+
+/* Custom midnight scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #050816;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(34, 211, 238, 0.45), rgba(147, 51, 234, 0.45));
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #22d3ee, #9333ea);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -30,13 +30,13 @@ function ProgressRing({ pct, color }: { pct: number | null; color: string }) {
   );
 }
 
-export function SaarthiOverview({ overview }: { overview: SaarthiOverviewData | null }) {
+export function SaarthiOverview({ overview, demo = false }: { overview: SaarthiOverviewData | null; demo?: boolean }) {
   const k = overview?.kpis;
   const cards = [
     {
       label: 'TOTAL TESTS',
       value: k?.total_tests != null ? String(k.total_tests) : null,
-      sub: k?.total_tests != null ? 'Authorized test records' : 'Awaiting sync or import',
+      sub: k?.total_tests != null ? (demo ? 'Sample test records' : 'Authorized test records') : 'Awaiting sync or import',
       pct: k?.total_tests != null ? 100 : null,
       color: '#00c8ff',
       Icon: FileBarChart2,
@@ -55,7 +55,7 @@ export function SaarthiOverview({ overview }: { overview: SaarthiOverviewData | 
         k?.completed_modules != null && k?.total_modules != null
           ? `${k.completed_modules} / ${k.total_modules}`
           : null,
-      sub: k?.total_modules != null ? 'Verified course progression' : 'Awaiting sync or import',
+      sub: k?.total_modules != null ? (demo ? 'Sample course progression' : 'Verified course progression') : 'Awaiting sync or import',
       pct:
         k?.completed_modules != null && k?.total_modules
           ? (k.completed_modules / k.total_modules) * 100
@@ -101,7 +101,7 @@ export function SaarthiOverview({ overview }: { overview: SaarthiOverviewData | 
     {
       label: 'EARNED ACHIEVEMENTS',
       value: k?.earned_badges != null ? String(k.earned_badges) : null,
-      sub: k?.earned_badges != null ? 'Imported achievement records' : 'No upstream badges table',
+      sub: k?.earned_badges != null ? (demo ? 'Sample achievement records' : 'Imported achievement records') : 'No upstream badges table',
       pct: k?.earned_badges != null ? 100 : null,
       color: '#a855f7',
       Icon: Award,

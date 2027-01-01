@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   Award,
@@ -23,6 +23,7 @@ import { CodingProgress } from './CodingProgress';
 import { AchievementGallery } from './AchievementGallery';
 import { PlacementReadiness } from './PlacementReadiness';
 import { saarthiApi } from './saarthiApi';
+import { demoOverview, demoScores, demoModules, demoAssignments, demoCoding, demoBadges, demoPlacement } from './demoData';
 import type {
   SaarthiAssignment,
   SaarthiBadge,
@@ -53,10 +54,77 @@ const TABS: Array<{ id: AcademyTab; label: string; Icon: typeof LayoutDashboard 
   { id: 'placement', label: 'PLACEMENT', Icon: Briefcase },
 ];
 
+// Public builds always render a synthetic demo. Real data is available only
+// from the loopback Vite development server and authenticated local API.
 export function SaarthiDashboard() {
+  const [ownerMode, setOwnerMode] = useState(false);
+  const canUseOwner = import.meta.env.DEV &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
+  return (
+    <>
+      {canUseOwner && (
+        <div className="mx-auto max-w-7xl px-4 pt-24">
+          <button type="button" aria-pressed={ownerMode}
+            onClick={() => setOwnerMode(value => !value)}
+            className="rounded-lg border border-cyan-400/50 px-4 py-2 font-mono text-xs text-cyan-300">
+            {ownerMode ? 'LOCK PRIVATE DASHBOARD / RETURN TO DEMO' : 'OPEN LOCAL PRIVATE DASHBOARD'}
+          </button>
+        </div>
+      )}
+      {canUseOwner && ownerMode ? <SaarthiOwnerDashboard /> : <SaarthiDemo />}
+    </>
+  );
+}
+
+function SaarthiDemo() {
+  const { openPortfolio, sfx } = useSystem();
+  const [tab, setTab] = useState<AcademyTab>('overview');
+  return (
+    <section id="academy" className="relative min-h-screen bg-[#03040b] pt-26 pb-24 text-[#f4f6ff]">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <button type="button" onClick={() => openPortfolio('home')}
+          className="mb-6 inline-flex items-center gap-2 rounded-lg border border-cyan-400/35 px-3.5 py-2 font-mono text-xs text-cyan-300">
+          <ArrowLeft className="h-4 w-4" /> BACK TO PORTFOLIO
+        </button>
+        <p className="font-mono text-xs tracking-widest text-violet-300">HUNTER ACADEMY</p>
+        <h1 className="mt-2 text-3xl font-extrabold text-glow-mana sm:text-4xl">STUDENT COMMAND CENTER</h1>
+        <div role="note" className="system-panel my-6 rounded-xl border-violet-400/50 p-4">
+          <strong className="text-violet-300">PUBLIC DEMO — SYNTHETIC DATA</strong>
+          <p className="mt-2 text-sm text-slate-300">
+            Explore a fictional student dashboard. All sample scores, progress and badges
+            are illustrative and are not Harsh's academic results or live Saarthi records.
+            No backend connection, personal data, credentials or uploads are required.
+          </p>
+        </div>
+        <div className="mb-6 flex gap-1.5 overflow-x-auto pb-1">
+          {TABS.map(({ id, label, Icon }) => (
+            <button key={id} type="button" aria-pressed={tab === id}
+              onClick={() => { sfx('tap'); setTab(id); }}
+              className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3.5 py-2 font-mono text-xs ${tab === id ? 'border-cyan-400 bg-cyan-500/15 text-white' : 'border-slate-800 text-slate-400'}`}>
+              <Icon className="h-3.5 w-3.5" /> {label}
+            </button>
+          ))}
+        </div>
+        {tab === 'overview' && <SaarthiOverview overview={demoOverview} demo />}
+        {tab === 'scores' && <TestPerformance scores={demoScores} />}
+        {tab === 'modules' && <ModuleProgress modules={demoModules} />}
+        {tab === 'assignments' && <AssignmentTracker assignments={demoAssignments} />}
+        {tab === 'coding' && <CodingProgress coding={demoCoding} />}
+        {tab === 'badges' && <AchievementGallery badges={demoBadges} />}
+        {tab === 'placement' && <PlacementReadiness items={demoPlacement} />}
+        <p className="mt-6 text-xs text-slate-400">Synthetic demonstration only. The real dashboard is owner-only and runs locally.</p>
+      </div>
+    </section>
+  );
+}
+
+function SaarthiOwnerDashboard() {
   const { openPortfolio, notify, sfx } = useSystem();
   const [tab, setTab] = useState<AcademyTab>('overview');
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>('ready');
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>('auth_required');
+  const [authorized, setAuthorized] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [lastSynced, setLastSynced] = useState<string | null>(null);
   const [backendOffline, setBackendOffline] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string>('');
@@ -74,18 +142,20 @@ export function SaarthiDashboard() {
   const [badges, setBadges] = useState<SaarthiBadge[]>([]);
   const [placement, setPlacement] = useState<SaarthiPlacement[]>([]);
 
-  const loadAll = useCallback(async () => {
+  const loadAll = useCallback(async (key: string) => {
+    setLoading(true);
     try {
       const [ov, sc, md, asg, cd, bg, pl] = await Promise.all([
-        saarthiApi.getOverview(),
-        saarthiApi.getScores(),
-        saarthiApi.getModules(),
-        saarthiApi.getAssignments(),
-        saarthiApi.getCoding(),
-        saarthiApi.getBadges(),
-        saarthiApi.getPlacement(),
+        saarthiApi.getOverview(key),
+        saarthiApi.getScores(key),
+        saarthiApi.getModules(key),
+        saarthiApi.getAssignments(key),
+        saarthiApi.getCoding(key),
+        saarthiApi.getBadges(key),
+        saarthiApi.getPlacement(key),
       ]);
       setBackendOffline(false);
+      setAuthorized(true);
       setOverview(ov.data);
       setScores(sc.data || []);
       setModules(md.data || []);
@@ -96,21 +166,27 @@ export function SaarthiDashboard() {
       setLastSynced(ov.last_synced);
       setSyncStatus(ov.status === 'no_data' ? 'ready' : ov.status);
       setStatusMessage(ov.message);
-    } catch {
-      setBackendOffline(true);
-      setSyncStatus('failed');
-      setStatusMessage(
-        'FastAPI backend unreachable at /api/saarthi. Start backend (uvicorn backend.main:app --port 8000) to view live or imported student data.'
-      );
+    } catch (err) {
+      // Fail closed. Never leave prior private data visible after a failed read.
+      setAuthorized(false);
+      setOverview(null);
+      setScores([]); setModules([]); setAssignments([]); setCoding([]);
+      setBadges([]); setPlacement([]); setLastSynced(null);
+      setShowImport(false); setImportFile(null);
+      setOwnerKey('');
+      const denied = err instanceof Error && err.message.startsWith('HTTP 401');
+      setBackendOffline(!denied);
+      setSyncStatus(denied ? 'auth_required' : 'failed');
+      setStatusMessage(denied
+        ? 'Owner authentication failed. Enter the correct local owner key.'
+        : 'Local backend unavailable. Start FastAPI on 127.0.0.1:8000 and retry.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  useEffect(() => {
-    loadAll();
-  }, [loadAll]);
-
   const handleSync = async () => {
-    if (!ownerKey.trim()) {
+    if (!authorized || !ownerKey.trim()) {
       setSyncStatus('auth_required');
       setStatusMessage(
         'Enter your backend PORTFOLIO_OWNER_API_KEY above to authorize synchronization.'
@@ -125,27 +201,28 @@ export function SaarthiDashboard() {
       setSyncStatus(res.status);
       setLastSynced(res.last_synced || lastSynced);
       setStatusMessage(res.message);
-      await loadAll();
+      await loadAll(ownerKey.trim());
       notify(
         res.success ? 'SYNC COMPLETED' : 'SYNC NOTICE',
-        res.message,
+        res.success ? 'Local synchronization finished.' : 'Review the private dashboard for details.',
         res.success ? 'cyan' : 'violet'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Synchronization failed.';
       setSyncStatus(msg.includes('401') || msg.toLowerCase().includes('key') ? 'auth_required' : 'failed');
       setStatusMessage(msg);
-      notify('SYNC FAILED', msg, 'violet');
+      if (msg.startsWith('HTTP 401')) await loadAll(ownerKey.trim());
+      notify('SYNC FAILED', 'Open the private dashboard for details.', 'violet');
     }
   };
 
   const handleImport = async (e: FormEvent) => {
     e.preventDefault();
-    if (!importFile) {
+    if (!importFile || loading || importing || syncStatus === 'syncing') {
       setStatusMessage('Select a CSV, JSON, or PDF report file to import.');
       return;
     }
-    if (!ownerKey.trim()) {
+    if (!authorized || !ownerKey.trim()) {
       setSyncStatus('auth_required');
       setStatusMessage('Enter your PORTFOLIO_OWNER_API_KEY to authorize file import.');
       return;
@@ -158,14 +235,20 @@ export function SaarthiDashboard() {
         isCsv ? importCategory : null,
         ownerKey.trim()
       );
-      setStatusMessage(res.message);
       setImportFile(null);
-      await loadAll();
-      notify('IMPORT COMPLETE', res.message, 'cyan');
+      if (res.status === 'partial') {
+        setStatusMessage(res.message);
+        notify('PDF REVIEW', 'Preview only; no records imported.', 'violet');
+        return;
+      }
+      await loadAll(ownerKey.trim());
+      setStatusMessage(res.message);
+      notify('IMPORT COMPLETE', 'Local import request completed.', 'cyan');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Import failed.';
       setStatusMessage(msg);
-      notify('IMPORT FAILED', msg, 'violet');
+      if (msg.startsWith('HTTP 401')) await loadAll(ownerKey.trim());
+      notify('IMPORT FAILED', 'Open the private dashboard for details.', 'violet');
     } finally {
       setImporting(false);
     }
@@ -195,7 +278,7 @@ export function SaarthiDashboard() {
           <div>
             <p className="inline-flex items-center gap-2 font-mono text-[11px] font-semibold tracking-[0.26em] text-[#a855f7]">
               <GraduationCap className="h-4 w-4" />
-              [ HUNTER ACADEMY · SAARTHI 360 ]
+              [ PRIVATE HUNTER ACADEMY · SAARTHI 360 ]
             </p>
             <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold tracking-[0.06em] text-[#f4f6ff] text-glow-mana sm:text-4xl">
               CDAC STUDENT COMMAND CENTER
@@ -218,10 +301,12 @@ export function SaarthiDashboard() {
               status={syncStatus}
               lastSynced={lastSynced}
               onSync={handleSync}
+              disabled={!authorized || loading || importing || syncStatus === 'syncing'}
             />
             <button
               id="saarthi-toggle-import-btn"
               type="button"
+              disabled={!authorized || loading || importing || syncStatus === 'syncing'}
               onClick={() => {
                 sfx('tap');
                 setShowImport((v) => !v);
@@ -240,10 +325,19 @@ export function SaarthiDashboard() {
               type="password"
               value={ownerKey}
               onChange={(e) => setOwnerKey(e.target.value)}
-              placeholder="Owner API Key (X-Owner-Key — kept in memory only, never stored)"
+              disabled={authorized || loading}
+              aria-label="Local owner API key"
+              placeholder="Local owner API key — memory only"
               autoComplete="off"
               className="min-w-[240px] flex-1 rounded-lg border border-slate-700/90 bg-[#03040b] px-3 py-1.5 font-mono text-xs text-white placeholder:text-slate-500 focus:border-[#00c8ff] focus:outline-none"
             />
+            {!authorized && (
+              <button type="button" disabled={loading || !ownerKey.trim()}
+                onClick={() => void loadAll(ownerKey.trim())}
+                className="rounded-lg border border-cyan-400/50 px-4 py-2 text-xs text-cyan-300 disabled:opacity-50">
+                {loading ? 'AUTHENTICATING…' : 'UNLOCK PRIVATE DASHBOARD'}
+              </button>
+            )}
             {statusMessage && (
               <p
                 className={`w-full font-mono text-[11px] ${
@@ -260,7 +354,7 @@ export function SaarthiDashboard() {
           </div>
 
           {/* Optional Manual Report Import Form */}
-          {showImport && (
+          {authorized && showImport && (
             <form
               onSubmit={handleImport}
               className="grid grid-cols-1 gap-3 rounded-xl border border-[#a855f7]/35 bg-[#03040b]/85 p-4 md:grid-cols-12 md:items-end"
@@ -293,7 +387,7 @@ export function SaarthiDashboard() {
               </label>
               <button
                 type="submit"
-                disabled={importing || !importFile}
+                disabled={loading || importing || syncStatus === 'syncing' || !importFile}
                 className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-[#a855f7]/60 bg-[#792eff]/30 px-4 font-mono text-[11px] font-bold text-white transition hover:border-[#a855f7] disabled:opacity-50 md:col-span-3"
               >
                 <Upload className="h-3.5 w-3.5" />
@@ -304,6 +398,7 @@ export function SaarthiDashboard() {
         </div>
 
         {/* Category Tabs */}
+        {authorized ? (<>
         <div className="mb-6 flex gap-1.5 overflow-x-auto pb-1">
           {TABS.map(({ id, label, Icon }) => {
             const active = tab === id;
@@ -337,6 +432,12 @@ export function SaarthiDashboard() {
         {tab === 'coding' && <CodingProgress coding={coding} />}
         {tab === 'badges' && <AchievementGallery badges={badges} />}
         {tab === 'placement' && <PlacementReadiness items={placement} />}
+
+        </>) : (
+          <p role="status" className="system-panel rounded-xl p-6 text-slate-300">
+            Private dashboard locked. Authenticate to view actual student records.
+          </p>
+        )}
 
         {/* Architecture & Security Disclosure */}
         <div className="mt-10 rounded-xl border border-slate-800/90 bg-[#080d25]/60 p-5 text-xs leading-relaxed text-slate-400">

@@ -10,7 +10,7 @@ class Settings:
 
     database_url: str = os.getenv('DATABASE_URL', 'sqlite:///./saarthi_portfolio.db')
     owner_api_key: str = os.getenv('PORTFOLIO_OWNER_API_KEY', '')
-    require_auth_for_reads: bool = os.getenv('REQUIRE_AUTH_FOR_READS', 'false').lower() == 'true'
+    require_auth_for_reads: bool = True  # Private data must always require authentication.
 
     cors_origins: list[str] = [
         o.strip()

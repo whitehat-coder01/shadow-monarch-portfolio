@@ -12,14 +12,14 @@ def require_owner_mutation_auth(
     """
     Protects write/sync/import endpoints.
     If PORTFOLIO_OWNER_API_KEY is configured, requires constant-time header match.
-    If empty (unconfigured local dev), rejects remote calls unless explicitly left open.
+    If empty, rejects all protected calls.
     """
     if not settings.owner_api_key:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail='PORTFOLIO_OWNER_API_KEY is not configured in backend/.env. Set it to authorize sync/import operations.',
+            detail='Owner authentication unavailable.',
         )
-    if not x_owner_key or not hmac.compare_digest(x_owner_key, settings.owner_api_key):
+    if not x_owner_key or not hmac.compare_digest(x_owner_key.encode(), settings.owner_api_key.encode()):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail='Invalid or missing X-Owner-Key header.',
@@ -30,19 +30,17 @@ def optional_read_auth(
     x_owner_key: str | None = Header(default=None, alias='X-Owner-Key'),
     settings: Settings = Depends(get_settings),
 ) -> None:
-    if not settings.require_auth_for_reads:
-        return
     require_owner_mutation_auth(x_owner_key=x_owner_key, settings=settings)
 
 
-@router.get('/auth/status')
+@router.get('/auth/status', dependencies=[Depends(require_owner_mutation_auth)])
 def auth_status(settings: Settings = Depends(get_settings)):
     return {
         'success': True,
         'source': 'Saarthi360',
         'data': {
             'owner_key_configured': bool(settings.owner_api_key),
-            'read_auth_required': settings.require_auth_for_reads,
+            'read_auth_required': True,
             'upstream_configured': settings.upstream_configured,
             'upstream_mode': (
                 'supabase'
